@@ -54,13 +54,18 @@
         ]
       },
       "decode": {
-        "summary": "Validate a serialized snapshot and migrate older data. Corrupt and future snapshots raise.",
+        "summary": "Validate a serialized snapshot and migrate older data. Corrupt and future snapshots raise. The optional newer thunk runs before rejecting a newer revision so a recovery reader can abort.",
         "returns": "A fresh association list.",
         "example": "(@ Preferences text)",
         "signatures": [
           [
             "schema",
             "text"
+          ],
+          [
+            "schema",
+            "text",
+            "newer"
           ]
         ]
       },
