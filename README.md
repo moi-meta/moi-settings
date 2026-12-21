@@ -2,6 +2,8 @@
 
 Declare ordinary preferences once, track only the ones a view reads and persist a validated snapshot on a worker. For [moi](https://github.com/moi-meta/moi) 0.82 through 0.x. Install with `moi add moi-settings@0.1.0`. The library is portable Scheme. No native plugin or added permission.
 
+The application snippets on `main` use [moi 0.83.0 syntax](https://github.com/moi-meta/moi/blob/v0.83.0/docs/language.md). For older SDKs, use the matching package tag.
+
 ```scheme
 (import
   moi/files
@@ -15,7 +17,7 @@ Declare ordinary preferences once, track only the ones a view reads and persist 
 
 (def root (files/open-root "MyReader"))
 (def prefs
-  (let-values ([(items origin) (store/restore Preferences root "preferences.scm")])
+  (let-values [[items origin] (store/restore Preferences root "preferences.scm")]
     (settings/open Preferences items)))
 
 (defn choose-theme [value]
@@ -37,4 +39,4 @@ Return the save effect from update. Keep synchronous loads at startup or on a wo
 
 The file is local plaintext. Names and values may appear in debugging tools. Keep credentials in [moi-secure-storage](https://github.com/moi-meta/moi-secure-storage). Only read trusted application data. This format is unsuitable for untrusted imports, large records or multi-process synchronization.
 
-Run `scheme --libdirs "src;../moi/scheme" --script tests/check.ss` on Windows (use a colon on Unix). From the SDK run `moi test --suite package-probe --source ../moi-settings` to exercise persistence in a release build. MIT licensed.
+Run `scheme --libdirs "src;../moi/scheme" --script tests/check.ss` on Windows (use a colon on Unix). From SDK 0.83.0 or later run `moi test --suite package-probe --source ../moi-settings` to exercise persistence in a release build. MIT licensed.

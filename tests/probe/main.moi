@@ -14,17 +14,17 @@
   (def name (format "probe-~a.scm" (time-nanosecond (current-time))))
   (def backup (string-append name ".prev"))
   (def session (settings/open Preferences))
-  (let-values ([(items origin) (store/restore Preferences root name)])
+  (let-values [[items origin] (store/restore Preferences root name)]
     (expect origin => 'missing)
     (expect items => (settings/defaults Preferences)))
   (settings/set! session :theme :dark)
   (store/save! Preferences root name (settings/snapshot session))
-  (let-values ([(items origin) (store/restore Preferences root name)])
+  (let-values [[items origin] (store/restore Preferences root name)]
     (expect origin => 'current)
     (expect (settings/get (settings/open Preferences items) :theme) => 'dark))
   (store/save! Preferences root name (settings/defaults Preferences))
   (files/write-text! root name "(bad")
-  (let-values ([(items origin) (store/restore Preferences root name)])
+  (let-values [[items origin] (store/restore Preferences root name)]
     (expect origin => 'previous)
     (expect (settings/get (settings/open Preferences items) :theme) => 'dark))
   (files/write-text! root name "(moi-settings 3 ())")
@@ -36,6 +36,7 @@
 
 (moi/log-line "PASS package probe")
 (defevent update [model event]
-  (on (tap x y) => (+ model 1))
+  (on :tap [x y]
+    => (+ model 1))
   (else => model))
 (moi/run 0 update (fn [model] (moi/clear #x202629)))
