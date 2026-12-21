@@ -1,8 +1,10 @@
 # moi-settings
 
-Declare ordinary preferences once, track only the ones a view reads and persist a validated snapshot on a worker. For [moi](https://github.com/moi-meta/moi) 0.82 through 0.x. Install with `moi add moi-settings@0.1.0`. The library is portable Scheme. No native plugin or added permission.
+Use [moi-settings 0.2.0](https://github.com/moi-meta/moi-settings/tree/v0.2.0) with [moi 0.85](https://github.com/moi-meta/moi/blob/v0.85.0/docs/sdk-upgrades.md). The catalog also admits 1.0.0-rc.1, 1.0.0-rc.2 and stable 1.0.x. For an older SDK, keep [0.1.0](https://github.com/moi-meta/moi-settings/tree/v0.1.0) and its original pins.
 
-The application snippets on `main` use [moi 0.83.0 syntax](https://github.com/moi-meta/moi/blob/v0.83.0/docs/language.md). For older SDKs, use the matching package tag.
+Declare ordinary preferences once, track only the ones a view reads and persist a validated snapshot on a worker. For [moi](https://github.com/moi-meta/moi) 0.85.0 to 1.0.x. Install with `moi add moi-settings@0.2.0`. The library is portable Scheme. No native plugin or added permission.
+
+The application snippets on `main` use [moi 0.85.0 syntax](https://github.com/moi-meta/moi/blob/v0.85.0/docs/language.md). For older SDKs, use the matching package tag.
 
 ```scheme
 (import
@@ -39,4 +41,4 @@ Return the save effect from update. Keep synchronous loads at startup or on a wo
 
 The file is local plaintext. Names and values may appear in debugging tools. Keep credentials in [moi-secure-storage](https://github.com/moi-meta/moi-secure-storage). Only read trusted application data. This format is unsuitable for untrusted imports, large records or multi-process synchronization.
 
-Run `scheme --libdirs "src;../moi/scheme" --script tests/check.ss` on Windows (use a colon on Unix). From SDK 0.83.0 or later run `moi test --suite package-probe --source ../moi-settings` to exercise persistence in a release build. MIT licensed.
+Run `scheme --libdirs "src;../moi/scheme" --script tests/check.ss` on Windows (use a colon on Unix). From SDK 0.85.0 or later run `moi test --suite package-probe --source ../moi-settings` to exercise persistence in a release build. MIT licensed.
