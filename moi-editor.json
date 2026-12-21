@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "libraries": {
+    "moi-settings": {
+      "defsettings": {
+        "summary": "Declare non-secret preferences with one [name default optional-validator] per field. Defaults determine a broad type when no predicate is supplied. Names must be unique.",
+        "returns": "A schema binding with revision 1.",
+        "example": "(@ Preferences [theme 'system] [size 14 positive?])",
+        "syntax": {
+          "layout": "rows",
+          "header": 1,
+          "minItems": 2,
+          "maxItems": 3,
+          "unique": true
+        },
+        "signatures": [
+          [
+            "Name",
+            "[field default validator?] ..."
+          ]
+        ]
+      },
+      "versioned": {
+        "summary": "Attach a positive revision and a migration from any supported older revision. Version 0 represents untagged app data.",
+        "returns": "A schema that validates migrated entries.",
+        "example": "(@ Preferences 2 migrate)",
+        "signatures": [
+          [
+            "schema",
+            "revision",
+            "migrate"
+          ]
+        ]
+      },
+      "defaults": {
+        "summary": "Copy each declared default in field order.",
+        "returns": "An association list of non-secret preferences.",
+        "example": "(@ Preferences)",
+        "signatures": [
+          [
+            "schema"
+          ]
+        ]
+      },
+      "encode": {
+        "summary": "Validate every key and value, then serialize a versioned settings snapshot.",
+        "returns": "A string for ordinary storage.",
+        "example": "(@ Preferences data)",
+        "signatures": [
+          [
+            "schema",
+            "entries"
+          ]
+        ]
+      },
+      "decode": {
+        "summary": "Validate a serialized snapshot and migrate older data. Corrupt and future snapshots raise.",
+        "returns": "A fresh association list.",
+        "example": "(@ Preferences text)",
+        "signatures": [
+          [
+            "schema",
+            "text"
+          ]
+        ]
+      },
+      "open": {
+        "summary": "Create per-field signals on the calling thread from defaults or a validated association list. No file I/O.",
+        "returns": "A settings session.",
+        "example": "(@ Preferences)",
+        "signatures": [
+          [
+            "schema"
+          ],
+          [
+            "schema",
+            "entries"
+          ]
+        ]
+      },
+      "get": {
+        "summary": "Read a field, tracking just that signal when computing a value. Lists and strings are copied.",
+        "returns": "The current value.",
+        "example": "(@ prefs :theme)",
+        "signatures": [
+          [
+            "session",
+            "key"
+          ]
+        ]
+      },
+      "set!": {
+        "summary": "Check a key and update just its in-memory signal on the owning thread. Schedule a store/save effect separately.",
+        "returns": "Unspecified.",
+        "example": "(@ prefs :theme :dark)",
+        "signatures": [
+          [
+            "session",
+            "key",
+            "value"
+          ]
+        ]
+      },
+      "snapshot": {
+        "summary": "Capture detached values on the session owner thread before scheduling worker I/O.",
+        "returns": "An association list in schema order.",
+        "example": "(@ prefs)",
+        "signatures": [
+          [
+            "session"
+          ]
+        ]
+      }
+    },
+    "moi-settings/store": {
+      "restore": {
+        "summary": "Read a non-secret preference file with validated backup recovery and migrations. Older SDKs cannot load newer revisions.",
+        "returns": "Two values, entries and current, previous or missing.",
+        "example": "(@ Preferences root \"settings.scm\")",
+        "signatures": [
+          [
+            "schema",
+            "root",
+            "file"
+          ]
+        ]
+      },
+      "save!": {
+        "summary": "Validate a detached association list and rotate a recoverable file on a worker.",
+        "returns": "Unspecified. Raises on invalid data or failed storage.",
+        "example": "(@ Preferences root \"settings.scm\" entries)",
+        "signatures": [
+          [
+            "schema",
+            "root",
+            "file",
+            "entries"
+          ]
+        ]
+      },
+      "save": {
+        "summary": "Snapshot a live settings session and serialize saves on a dedicated worker lane. Use a distinct key per file.",
+        "returns": "An effect reporting #t on success.",
+        "example": "(@ :save Preferences root \"settings.scm\" prefs)",
+        "signatures": [
+          [
+            "key",
+            "schema",
+            "root",
+            "file",
+            "session"
+          ]
+        ]
+      }
+    }
+  }
+}

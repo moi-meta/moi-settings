@@ -1,0 +1,41 @@
+(import
+  moi
+  moi/files
+  (open moi/test)
+  moi-settings:settings
+  moi-settings/store:store)
+
+(settings/defsettings Preferences
+  [theme 'system]
+  [volume 0.8 (fn [x] (and (real? x) (<= 0 x 1)))])
+
+(test "Preferences survive reopen, recover a backup and refuse future revisions"
+  (def root (files/open-root "MoiSettingsProbe"))
+  (def name (format "probe-~a.scm" (time-nanosecond (current-time))))
+  (def backup (string-append name ".prev"))
+  (def session (settings/open Preferences))
+  (let-values ([(items origin) (store/restore Preferences root name)])
+    (expect origin => 'missing)
+    (expect items => (settings/defaults Preferences)))
+  (settings/set! session :theme :dark)
+  (store/save! Preferences root name (settings/snapshot session))
+  (let-values ([(items origin) (store/restore Preferences root name)])
+    (expect origin => 'current)
+    (expect (settings/get (settings/open Preferences items) :theme) => 'dark))
+  (store/save! Preferences root name (settings/defaults Preferences))
+  (files/write-text! root name "(bad")
+  (let-values ([(items origin) (store/restore Preferences root name)])
+    (expect origin => 'previous)
+    (expect (settings/get (settings/open Preferences items) :theme) => 'dark))
+  (files/write-text! root name "(moi-settings 3 ())")
+  (expect-raises condition? (store/restore Preferences root name))
+  (expect-raises condition? (store/save! Preferences root name (settings/defaults Preferences)))
+  (expect (files/read-text root name) => "(moi-settings 3 ())")
+  (files/remove-file! root backup)
+  (files/remove-file! root name))
+
+(moi/log-line "PASS package probe")
+(defevent update [model event]
+  (on (tap x y) => (+ model 1))
+  (else => model))
+(moi/run 0 update (fn [model] (moi/clear #x202629)))
