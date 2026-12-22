@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "libraries": {
     "moi-settings": {
       "defsettings": {
@@ -18,7 +18,18 @@
             "Name",
             "[field default validator?] ..."
           ]
-        ]
+        ],
+        "parameters": {
+          "Name": {
+            "type": "identifier",
+            "description": "Name bound to the schema."
+          },
+          "field": {
+            "type": "identifier",
+            "description": "Unique preference name."
+          }
+        },
+        "since": "0.1.0"
       },
       "versioned": {
         "summary": "Attach a positive revision and a migration from any supported older revision. Version 0 represents untagged app data.",
@@ -30,7 +41,22 @@
             "revision",
             "migrate"
           ]
-        ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "revision": {
+            "type": "integer",
+            "description": "Positive format revision."
+          },
+          "migrate": {
+            "type": "procedure",
+            "description": "Upgrade older serialized entries."
+          }
+        },
+        "since": "0.1.0"
       },
       "defaults": {
         "summary": "Copy each declared default in field order.",
@@ -40,7 +66,14 @@
           [
             "schema"
           ]
-        ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          }
+        },
+        "since": "0.1.0"
       },
       "encode": {
         "summary": "Validate every key and value, then serialize a versioned settings snapshot.",
@@ -51,7 +84,18 @@
             "schema",
             "entries"
           ]
-        ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "entries": {
+            "type": "association list",
+            "description": "Preference names and matching values."
+          }
+        },
+        "since": "0.1.0"
       },
       "decode": {
         "summary": "Validate a serialized snapshot and migrate older data. Corrupt and future snapshots raise. The optional newer thunk runs before rejecting a newer revision so a recovery reader can abort.",
@@ -67,7 +111,23 @@
             "text",
             "newer"
           ]
-        ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "text": {
+            "type": "string",
+            "description": "Source text."
+          },
+          "newer": {
+            "type": "procedure",
+            "description": "Called before rejecting a future revision.",
+            "default": "no callback"
+          }
+        },
+        "since": "0.1.0"
       },
       "open": {
         "summary": "Create per-field signals on the calling thread from defaults or a validated association list. No file I/O.",
@@ -81,7 +141,19 @@
             "schema",
             "entries"
           ]
-        ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "entries": {
+            "type": "association list",
+            "description": "Preference names and matching values.",
+            "default": "schema defaults"
+          }
+        },
+        "since": "0.1.0"
       },
       "get": {
         "summary": "Read a field, tracking just that signal when computing a value. Lists and strings are copied.",
@@ -92,7 +164,18 @@
             "session",
             "key"
           ]
-        ]
+        ],
+        "parameters": {
+          "session": {
+            "type": "session",
+            "description": "Live settings owned by the calling thread."
+          },
+          "key": {
+            "type": "symbol",
+            "description": "Declared preference key."
+          }
+        },
+        "since": "0.1.0"
       },
       "set!": {
         "summary": "Check a key and update just its in-memory signal on the owning thread. Schedule a store/save effect separately.",
@@ -104,7 +187,22 @@
             "key",
             "value"
           ]
-        ]
+        ],
+        "parameters": {
+          "session": {
+            "type": "session",
+            "description": "Live settings owned by the calling thread."
+          },
+          "key": {
+            "type": "symbol",
+            "description": "Declared preference key."
+          },
+          "value": {
+            "type": "value",
+            "description": "New value accepted by the field validator."
+          }
+        },
+        "since": "0.1.0"
       },
       "snapshot": {
         "summary": "Capture detached values on the session owner thread before scheduling worker I/O.",
@@ -114,7 +212,14 @@
           [
             "session"
           ]
-        ]
+        ],
+        "parameters": {
+          "session": {
+            "type": "session",
+            "description": "Live settings owned by the calling thread."
+          }
+        },
+        "since": "0.1.0"
       }
     },
     "moi-settings/store": {
@@ -128,7 +233,22 @@
             "root",
             "file"
           ]
-        ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "root": {
+            "type": "symbol",
+            "description": "Application storage root."
+          },
+          "file": {
+            "type": "string",
+            "description": "Relative preferences file name."
+          }
+        },
+        "since": "0.1.0"
       },
       "save!": {
         "summary": "Validate a detached association list and rotate a recoverable file on a worker.",
@@ -141,7 +261,26 @@
             "file",
             "entries"
           ]
-        ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "root": {
+            "type": "symbol",
+            "description": "Application storage root."
+          },
+          "file": {
+            "type": "string",
+            "description": "Relative preferences file name."
+          },
+          "entries": {
+            "type": "association list",
+            "description": "Preference names and matching values."
+          }
+        },
+        "since": "0.1.0"
       },
       "save": {
         "summary": "Snapshot a live settings session and serialize saves on a dedicated worker lane. Use a distinct key per file.",
@@ -155,7 +294,30 @@
             "file",
             "session"
           ]
-        ]
+        ],
+        "parameters": {
+          "key": {
+            "type": "key",
+            "description": "Distinct effect key per preferences file."
+          },
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "root": {
+            "type": "symbol",
+            "description": "Application storage root."
+          },
+          "file": {
+            "type": "string",
+            "description": "Relative preferences file name."
+          },
+          "session": {
+            "type": "session",
+            "description": "Live settings owned by the calling thread."
+          }
+        },
+        "since": "0.1.0"
       }
     }
   }
