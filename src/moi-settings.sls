@@ -1,5 +1,6 @@
 (library (moi-settings)
-  (export defsettings versioned defaults encode decode open get set! snapshot)
+  (export defsettings versioned defaults with-defaults encode
+          decode open get set! snapshot)
   (import (except (chezscheme) set!) (prefix (moi reactive) reactive/))
 
   (define-record-type schema (fields fields revision migrate))
@@ -59,6 +60,23 @@
     (make-schema (schema-fields schema) revision migrate))
   (define (defaults schema)
     (map (lambda (f) (cons (car f) (copy (cadr f)))) (schema-fields schema)))
+  ;; Validate a partial snapshot without mutating a live session. A missing
+  ;; field and an explicit false value must remain distinguishable.
+  (define (with-defaults schema entries)
+    (define overrides (make-eq-hashtable))
+    (unless (list? entries) (error 'with-defaults "expected a field association list"))
+    (for-each
+      (lambda (p)
+        (unless (and (pair? p) (symbol? (car p)) (assq (car p) (schema-fields schema)))
+          (error 'with-defaults "unknown preference or malformed field"))
+        (when (hashtable-contains? overrides (car p))
+          (error 'with-defaults "duplicate preference" (car p)))
+        (hashtable-set! overrides (car p) (cdr p)))
+      entries)
+    (map (lambda (field)
+           (let ([key (car field)])
+             (cons key (validate field (hashtable-ref overrides key (cadr field))))))
+         (schema-fields schema)))
   (define (checked schema data)
     (let ([fields (schema-fields schema)])
       (unless (and (list? data) (= (length fields) (length data)) (for-all pair? data))

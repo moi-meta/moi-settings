@@ -34,6 +34,61 @@
   (files/remove-file! root backup)
   (files/remove-file! root name))
 
+(test "An interrupted import retries without clobbering saves or backups"
+  (def root (files/open-root "MoiSettingsProbe"))
+  (def name (format "import-~a.scm" (time-nanosecond (current-time))))
+  (def backup (string-append name ".prev"))
+  (defn seed [entries expected]
+    (let-values [[items origin] (store/import-once! Preferences root name entries)]
+      (expect origin => expected)
+      items))
+  (expect (seed '() :missing) => (settings/defaults Preferences))
+  (expect-raises condition? (store/import-once! Preferences root name '((volume . 9))))
+  (expect (files/exists? root name) => #f)
+  ;; A partial temporary file is not a committed snapshot.
+  (files/write-text! root (string-append name ".tmp") "(incomplete")
+  (expect (seed '((theme . dark)) :imported) => '((theme . dark) (volume . 0.8)))
+  (expect (seed '((theme . light)) :current) => '((theme . dark) (volume . 0.8)))
+  (expect (files/exists? root backup) => #f)
+  (store/save! Preferences root name (settings/defaults Preferences))
+  (expect (seed '((volume . 0)) :current) => (settings/defaults Preferences))
+  (files/write-text! root name "(damaged")
+  (expect (seed '((volume . 0)) :previous) => '((theme . dark) (volume . 0.8)))
+  (expect (files/read-text root name) => "(damaged")
+  (files/write-text! root name "(moi-settings 7 ())")
+  (expect-raises condition? (store/import-once! Preferences root name '((theme . light))))
+  (expect (files/read-text root name) => "(moi-settings 7 ())")
+  (files/write-text! root name "(damaged")
+  (files/remove-file! root backup)
+  (expect-raises condition? (store/import-once! Preferences root name '((theme . light))))
+  (expect (files/read-text root name) => "(damaged")
+  (files/remove-file! root name)
+  (files/remove-file! root (string-append name ".tmp")))
+
+(defn measure [label count operation]
+  (defn sample []
+    (def start (current-time :time-monotonic))
+    (def before (bytes-allocated))
+    (do [[i 0 (+ i 1)]] [(= i count)] (operation))
+    (let [elapsed (time-difference (current-time :time-monotonic) start)]
+      (cons (+ (* 1000000000 (time-second elapsed)) (time-nanosecond elapsed))
+          (- (bytes-allocated) before))))
+  (sample)
+  (let [runs (map (fn [n] (sample)) '(1 2 3 4 5))]
+    (moi/log-line (format "BENCH settings ~a ~a ns ~a bytes (median of 5 x ~a)"
+      label (quotient (list-ref (sort < (map car runs)) 2) count)
+      (quotient (list-ref (sort < (map cdr runs)) 2) count) count))))
+
+(let [root (files/open-root "MoiSettingsProbe")
+      name (format "bench-~a.scm" (time-nanosecond (current-time)))
+      fields '((theme . dark))]
+  (measure "validate" 10000 (fn [] (settings/with-defaults Preferences fields)))
+  (store/import-once! Preferences root name fields)
+  (measure "retry" 50
+    (fn [] (let-values [[data origin] (store/import-once! Preferences root name fields)]
+             (unless (eq? :current origin) (error :probe "missing import")))))
+  (files/remove-file! root name))
+
 (moi/log-line "PASS package probe")
 (defevent update [model event]
   (on :tap [x y]

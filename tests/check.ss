@@ -47,6 +47,24 @@
     '("" "()" "(moi-settings 1 ()) junk" "(moi-settings 1 ((theme . light) (theme . light) (names)))"
       "(moi-settings 3 ())" "(moi-settings 1 ((theme . light) (volume . 0.4) (names . #t)))")))
 
+(test "Partial imports preserve false, zero, order and detached lists"
+  (settings/defsettings Options [enabled #t] [count 42] [names '()])
+  (define value (string-copy "before"))
+  (define data (settings/with-defaults Options
+    (list (list 'names value) '(enabled . #f) '(count . 0))))
+  (string-fill! value #\x)
+  (expect data => '((enabled . #f) (count . 0) (names "before")))
+  (expect (settings/with-defaults Options '()) => (settings/defaults Options))
+  (expect (settings/with-defaults Preferences '((theme . dark))) =>
+    '((theme . dark) (volume . 0.8) (names))))
+
+(test "Partial imports reject duplicates, invalid values and unknown fields"
+  (for-each (lambda (entries)
+              (expect-raises condition? (settings/with-defaults Preferences entries)))
+    '(((theme . dark) (theme . light)) ((volume . 2)) ((names . "text"))
+      ((names . #f)) ((typo . 0)) ((volume . +nan.0)) ((theme . light) . error)
+      (("theme" . dark)) (theme))))
+
 (test "Malformed declarations fail during expansion"
   (for-each (lambda (s)
     (expect-raises syntax-violation?

@@ -220,6 +220,28 @@
           }
         },
         "since": "0.1.0"
+      },
+      "with-defaults": {
+        "summary": "Fill missing fields from the schema and validate the complete result. Unknown or duplicate names and invalid values raise. An explicit #f is a value.",
+        "returns": "A detached association list in declaration order. No session or files are changed.",
+        "example": "(@ Preferences (list (cons :volume 0.6)))",
+        "signatures": [
+          [
+            "schema",
+            "entries"
+          ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "entries": {
+            "type": "association list",
+            "description": "Preference names and matching values."
+          }
+        },
+        "since": "0.5.0"
       }
     },
     "moi-settings/store": {
@@ -240,7 +262,7 @@
             "description": "Declaration created with defsettings or versioned."
           },
           "root": {
-            "type": "symbol",
+            "type": "file root",
             "description": "Application storage root."
           },
           "file": {
@@ -268,7 +290,7 @@
             "description": "Declaration created with defsettings or versioned."
           },
           "root": {
-            "type": "symbol",
+            "type": "file root",
             "description": "Application storage root."
           },
           "file": {
@@ -305,7 +327,7 @@
             "description": "Declaration created with defsettings or versioned."
           },
           "root": {
-            "type": "symbol",
+            "type": "file root",
             "description": "Application storage root."
           },
           "file": {
@@ -318,6 +340,194 @@
           }
         },
         "since": "0.1.0"
+      },
+      "import-once!": {
+        "summary": "On a worker, import partial preferences only when both snapshot copies are missing. Rechecks under the save lock. Existing or recovered data wins. Empty input writes nothing. A damaged or newer store is protected.",
+        "returns": "Two values, complete entries and imported, missing, current or previous. Retry safely after interruption. Single-process writers only.",
+        "example": "(let-values [[items origin] (@ Preferences root \"settings.scm\" entries)]\n  origin)",
+        "signatures": [
+          [
+            "schema",
+            "root",
+            "file",
+            "entries"
+          ]
+        ],
+        "parameters": {
+          "schema": {
+            "type": "schema",
+            "description": "Declaration created with defsettings or versioned."
+          },
+          "root": {
+            "type": "file root",
+            "description": "Application storage root."
+          },
+          "file": {
+            "type": "string",
+            "description": "Relative preferences file name."
+          },
+          "entries": {
+            "type": "association list",
+            "description": "Preference names and matching values."
+          }
+        },
+        "since": "0.5.0"
+      }
+    },
+    "moi-settings/shared-preferences": {
+      "service": {
+        "summary": "Mount a read-only SharedPreferences reader on Android. Wait for the ready event before submitting a request. No permissions are added.",
+        "returns": "A nonvisual service around content on Android. Returns content unchanged on desktop.",
+        "example": "(@ :legacy content)",
+        "signatures": [
+          [
+            "key",
+            "content"
+          ]
+        ],
+        "parameters": {
+          "key": {
+            "type": "symbol",
+            "description": "Mounted service key, or the independent worker key for import-once."
+          },
+          "content": {
+            "type": "view",
+            "description": "Application content to wrap without adding a visible control."
+          }
+        },
+        "since": "0.5.0"
+      },
+      "field": {
+        "summary": "Select a single key from one private preferences file in this app. Rename it and optionally convert its value. Missing keys are omitted.",
+        "returns": "An immutable mapping for read! and entries. Paths and empty names raise.",
+        "example": "(@ \"player\" \"gain\" :volume (fn [n] (/ n 100.0)))",
+        "signatures": [
+          [
+            "file",
+            "name",
+            "target"
+          ],
+          [
+            "file",
+            "name",
+            "target",
+            "convert"
+          ]
+        ],
+        "parameters": {
+          "file": {
+            "type": "string",
+            "description": "Private SharedPreferences name without .xml or a path, at most 200 UTF-8 bytes."
+          },
+          "name": {
+            "type": "string",
+            "description": "Exact existing Android key, at most 512 UTF-8 bytes."
+          },
+          "target": {
+            "type": "symbol",
+            "description": "Declared moi-settings field name."
+          },
+          "convert": {
+            "type": "procedure",
+            "description": "Optional pure conversion on a present value. May run on a worker."
+          }
+        },
+        "since": "0.5.0"
+      },
+      "read!": {
+        "summary": "Read only selected preferences on an Android worker. One request per mount at a time. Match the service-reply ID and cancel with view/cancel-service-command!.",
+        "returns": "A request ID, or #f on desktop or if unavailable. Empty or duplicate selections raise. Errors and timeouts never write settings.",
+        "example": "(@ :legacy fields 5000)",
+        "signatures": [
+          [
+            "key",
+            "fields"
+          ],
+          [
+            "key",
+            "fields",
+            "timeout-ms"
+          ]
+        ],
+        "parameters": {
+          "key": {
+            "type": "symbol",
+            "description": "Mounted service key, or the independent worker key for import-once."
+          },
+          "fields": {
+            "type": "list",
+            "description": "The same ordered field mappings as the request. Up to 128 distinct keys in eight files."
+          },
+          "timeout-ms": {
+            "type": "integer",
+            "description": "Deadline in milliseconds from 1 to 600000, default 10000."
+          }
+        },
+        "since": "0.5.0"
+      },
+      "entries": {
+        "summary": "Decode a bounded reply (512 KiB) without writing files. Booleans, exact integers, finite floats, strings and sorted string sets are supported. Missing keys are omitted.",
+        "returns": "A partial symbol-keyed association list. Invalid replies or conversion failures raise.",
+        "example": "(@ fields bytes)",
+        "signatures": [
+          [
+            "fields",
+            "bytes"
+          ]
+        ],
+        "parameters": {
+          "fields": {
+            "type": "list",
+            "description": "The same ordered field mappings as the request. Up to 128 distinct keys in eight files."
+          },
+          "bytes": {
+            "type": "bytevector",
+            "description": "Successful service reply matching the request ID and selection."
+          }
+        },
+        "since": "0.5.0"
+      },
+      "import-once": {
+        "summary": "Decode on the settings worker lane and import only if no snapshot or backup exists. Never writes Android preferences. Use the same selection as read!.",
+        "returns": "An effect. A successful worker result is (origin entries), where origin is imported, current, previous or missing. Cancel with async/cancel. Restore before retrying an interrupted write.",
+        "example": "(@ :migration Preferences root \"settings.scm\" fields bytes)",
+        "signatures": [
+          [
+            "key",
+            "schema",
+            "root",
+            "snapshot",
+            "fields",
+            "bytes"
+          ]
+        ],
+        "parameters": {
+          "key": {
+            "type": "symbol",
+            "description": "Mounted service key, or the independent worker key for import-once."
+          },
+          "schema": {
+            "type": "schema",
+            "description": "Destination settings schema including defaults and validators."
+          },
+          "root": {
+            "type": "file root",
+            "description": "App data root from files/open-root."
+          },
+          "snapshot": {
+            "type": "string",
+            "description": "Relative destination filename, for example settings.scm."
+          },
+          "fields": {
+            "type": "list",
+            "description": "The same ordered field mappings as the request. Up to 128 distinct keys in eight files."
+          },
+          "bytes": {
+            "type": "bytevector",
+            "description": "Successful service reply matching the request ID and selection."
+          }
+        },
+        "since": "0.5.0"
       }
     }
   }

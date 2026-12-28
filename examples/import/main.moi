@@ -1,0 +1,70 @@
+;; Install moi-settings 0.5.0. Use the private SharedPreferences names
+;; and keys from the Android app being upgraded.
+(import
+  moi
+  moi/async
+  moi/files
+  moi/system
+  moi/view
+  moi-settings:prefs
+  moi-settings/store:store
+  moi-settings/shared-preferences:legacy)
+
+(prefs/defsettings Options
+  [night? #f]
+  [volume 0.8 (fn [n] (and (real? n) (<= 0 n 1)))])
+
+(def selection
+  (list
+    (legacy/field "reader" "night" :night?)
+    (legacy/field "music" "gain" :volume (fn [percent] (/ percent 100.0)))))
+
+(def root (files/open-root "Reader"))
+(def filename "settings.scm")
+
+(defn ready [items]
+  (list :ready (prefs/open Options items)))
+
+(defevent update [model event]
+  (on :start []
+    => (moi/with-effects :opening
+         (async/perform :restore
+           (fn [report cancelled?]
+             (let-values [[items origin] (store/restore Options root filename)]
+               (list origin items))))))
+  (on :worker [:restore :done result]
+    => (if (and (eq? :missing (car result)) (eq? :android (system/platform)))
+           :mount
+           (ready (cadr result))))
+  (on :native-service [:reader "ready" data]
+    when (eq? model :mount)
+    => (or (legacy/read! :reader selection) :error))
+  (on :service-reply [:reader id status bytes]
+    when (equal? id model)
+    => (if (eq? :done status)
+           (moi/with-effects :saving
+             (legacy/import-once :import Options root filename selection bytes))
+           :error))
+  (on :worker [:import :done result]
+    => (ready (cadr result)))
+  (on :worker [key status detail]
+    when (memq status '(failed timeout))
+    => :error)
+  (else => model))
+
+(defview screen [model]
+  (cond
+    (when (pair? model)
+      => (view/label :summary
+           (format "Night mode ~a, volume ~a"
+             (prefs/get (cadr model) :night?)
+             (prefs/get (cadr model) :volume))))
+    (when (eq? model :error)
+      => (view/label :error "Preferences unavailable. Restart to retry."))
+    (else
+      => (let [content (view/label :loading "Opening preferences…")]
+           (if (or (eq? model :mount) (integer? model))
+               (legacy/service :reader content)
+               content)))))
+
+(view/run :opening update screen)

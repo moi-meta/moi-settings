@@ -1,0 +1,13 @@
+(import
+  moi
+  moi/view
+  moi-settings/shared-preferences:legacy)
+
+(def selection (list (legacy/field "player" "gain" :volume)))
+(when (legacy/read! :reader selection)
+  (error :probe "Unexpected Android request on desktop"))
+(def body (view/label :caption "Portable settings"))
+(unless (eq? body (legacy/service :reader body))
+  (error :probe "Expected an unchanged desktop view"))
+(moi/log-line "PASS desktop fallback")
+(view/run 0 (fn [model event] model) (fn [model] body))

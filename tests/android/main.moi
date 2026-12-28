@@ -1,0 +1,79 @@
+(import
+  moi
+  moi/view
+  moi/files
+  (open moi/test)
+  moi-settings:prefs
+  moi-settings/shared-preferences:legacy
+  prefs-fixture:fixture)
+
+(prefs/defsettings Options
+  [enabled #t]
+  [volume 0.5]
+  [ratio 1]
+  [large 0]
+  [tags '()]
+  [label ""]
+  [missing 77])
+
+(def selection
+  (list
+    (legacy/field "reader" "enabled" :enabled)
+    (legacy/field "reader" "label" :label)
+    (legacy/field "music" "gain" :volume (fn [n] (/ n 100)))
+    (legacy/field "music" "ratio" :ratio)
+    (legacy/field "reader" "large" :large)
+    (legacy/field "reader" "tags" :tags)
+    (legacy/field "reader" "absent" :missing)))
+
+(def root (files/open-root "TestMigration"))
+(def expected
+  '((enabled . #f) (volume . 7/20) (ratio . 0.75) (large . -9223372036854775808)
+    (tags "a" "b") (label . "سلام 🌱") (missing . 77)))
+
+(defn bench [bytes]
+  (defn sample []
+    (def start (current-time :time-monotonic))
+    (def before (bytes-allocated))
+    (do [[i 0 (+ i 1)]] [(= i 1000)] (legacy/entries selection bytes))
+    (let [elapsed (time-difference (current-time :time-monotonic) start)]
+      (cons (+ (* 1000000000 (time-second elapsed)) (time-nanosecond elapsed))
+            (- (bytes-allocated) before))))
+  (sample)
+  (let [runs (map (fn [n] (sample)) '(1 2 3 4 5))]
+    (moi/log-line (format "BENCH decode seven fields ~a ns ~a bytes (median of 5 x 1000)"
+      (quotient (list-ref (sort < (map car runs)) 2) 1000)
+      (quotient (list-ref (sort < (map cdr runs)) 2) 1000)))))
+
+(defevent update [model event]
+  (on :native-service [:reader "ready" data]
+    when (eq? model :start)
+    => (view/service-command! :seed "seed" #vu8() 10000))
+  (on :service-reply [:seed id :done data]
+    when (equal? model id)
+    => (legacy/read! :reader selection))
+  (on :service-reply [:reader id :done bytes]
+    when (equal? model id)
+    => (expect (length (legacy/entries selection bytes)) => 6)
+       (expect (prefs/with-defaults Options (legacy/entries selection bytes)) => expected)
+       (bench bytes)
+       (moi/with-effects :pending
+         (legacy/import-once :migration Options root "prefs.scm" selection bytes)))
+  (on :worker [:migration :done result]
+    => (expect (cadr result) => expected)
+       (moi/log-line (format "PASS settings ~a" (car result)))
+       (list :verify (view/service-command! :seed "verify" #vu8() 10000)))
+  (on :service-reply [:seed id :done data]
+    when (equal? model (list :verify id))
+    => (moi/log-line "PASS preferences unchanged")
+       :complete)
+  (on :service-reply [service id status bytes]
+    => (error :test "Service failure" service status (utf8->string bytes)))
+  (on :worker [:migration status reason]
+    => (error :test "Worker failure" status reason))
+  (else => model))
+
+(defview screen [model]
+  (fixture/seed (legacy/service :reader (view/label :message "Testing preferences"))))
+
+(view/run :start update screen)

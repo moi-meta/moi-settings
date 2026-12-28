@@ -1,0 +1,13 @@
+name: Check Android preference imports
+description: Compile the Android reader and exercise the real worker with a controlled preference source.
+runs:
+  using: composite
+  steps:
+    - name: Check bounds, read-only selection and cancellation
+      shell: bash
+      working-directory: package
+      run: |
+        sdk=../sdk/platforms/android/app/src/views/java/org/moi/scheme
+        jar="$ANDROID_HOME/platforms/android-35/android.jar"
+        javac -encoding UTF-8 -cp "$jar" -d out "$sdk/MoiView.java" "$sdk/MoiService.java" native/android/java/org/moi/settings/*.java tests/ReaderCheck.java
+        java -cp out:"$jar" org.moi.settings.ReaderCheck
